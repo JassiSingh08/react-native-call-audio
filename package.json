@@ -1,9 +1,17 @@
 {
   "name": "react-native-call-audio",
   "version": "0.1.0",
-  "description": "My new module",
+  "description": "In-call audio session ownership + output routing (earpiece/speaker/bluetooth/wired) and proximity-to-screen-off for React Native (Expo Modules, New Architecture). Works with LiveKit, react-native-webrtc, or any call stack.",
   "main": "build/index.js",
   "types": "build/index.d.ts",
+  "files": [
+    "android",
+    "ios",
+    "src",
+    "build",
+    "expo-module.config.json",
+    "README.md"
+  ],
   "scripts": {
     "build": "node internal/module_scripts/build.js",
     "clean": "node internal/module_scripts/clean.js",
@@ -16,16 +24,27 @@
   "keywords": [
     "react-native",
     "expo",
-    "react-native-call-audio",
-    "ReactNativeCallAudio"
+    "expo-module",
+    "call-audio",
+    "audio-routing",
+    "earpiece",
+    "speaker",
+    "bluetooth",
+    "proximity",
+    "webrtc",
+    "livekit",
+    "voip"
   ],
-  "repository": "",
-  "bugs": {
-    "url": "/issues"
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JassiSingh08/react-native-call-audio.git"
   },
-  "author": "Jassi Singh <jassi.singh@tuna.group> ()",
+  "bugs": {
+    "url": "https://github.com/JassiSingh08/react-native-call-audio/issues"
+  },
+  "author": "Jassi Singh <jassi.singh@tuna.group>",
   "license": "MIT",
-  "homepage": "#readme",
+  "homepage": "https://github.com/JassiSingh08/react-native-call-audio#readme",
   "dependencies": {},
   "devDependencies": {
     "@babel/core": "^7.26.0",

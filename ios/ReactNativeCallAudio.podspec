@@ -1,13 +1,12 @@
 Pod::Spec.new do |s|
   s.name           = 'ReactNativeCallAudio'
   s.version        = '1.0.0'
-  s.summary        = 'A sample project summary'
-  s.description    = 'A sample project description'
+  s.summary        = 'Native call audio routing (earpiece/speaker/bluetooth) + proximity'
+  s.description    = 'Owns the in-call audio session and routing for voice/video calls.'
   s.author         = ''
   s.homepage       = 'https://docs.expo.dev/modules/'
   s.platforms      = {
-    :ios => '16.4',
-    :tvos => '16.4'
+    :ios => '15.1'
   }
   s.source         = { git: '' }
   s.static_framework = true

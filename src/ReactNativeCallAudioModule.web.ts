@@ -1,5 +1,25 @@
-import { registerWebModule, NativeModule } from 'expo';
+import { registerWebModule, NativeModule } from "expo";
 
-class ReactNativeCallAudioModule extends NativeModule<{}> {}
+import {
+  CallAudioRoute,
+  CallAudioDevicesChangedEvent,
+  ReactNativeCallAudioModuleEvents,
+} from "./ReactNativeCallAudio.types";
 
-export default registerWebModule(ReactNativeCallAudioModule, 'ReactNativeCallAudioModule');
+// Web has no telephony audio session; everything is an inert no-op.
+class ReactNativeCallAudioModule extends NativeModule<ReactNativeCallAudioModuleEvents> {
+  start() {}
+  stop() {}
+  setRoute(route: CallAudioRoute): CallAudioRoute {
+    return route;
+  }
+  getDevices(): CallAudioDevicesChangedEvent {
+    return { available: ["speaker"], selected: "speaker" };
+  }
+  setProximityEnabled(_enabled: boolean) {}
+}
+
+export default registerWebModule(
+  ReactNativeCallAudioModule,
+  "ReactNativeCallAudioModule",
+);
