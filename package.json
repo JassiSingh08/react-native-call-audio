@@ -5,7 +5,8 @@
   "main": "build/index.js",
   "types": "build/index.d.ts",
   "files": [
-    "android",
+    "android/src",
+    "android/build.gradle",
     "ios",
     "src",
     "build",
