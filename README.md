@@ -30,6 +30,7 @@ import {
   setRoute,
   getDevices,
   setProximityEnabled,
+  hasBluetoothPermission,
   addDevicesChangedListener,
 } from "react-native-call-audio";
 
@@ -49,6 +50,26 @@ sub.remove();
 setProximityEnabled(false);
 stopCallAudio();
 ```
+
+`startCallAudio()` / `stopCallAudio()` are idempotent — calling `start` twice (or
+`stop` twice) is a no-op, so they're safe to wire to call lifecycle events that may
+fire more than once.
+
+### API
+
+| Function | Returns | Notes |
+| --- | --- | --- |
+| `startCallAudio()` | `void` | Own the session (`MODE_IN_COMMUNICATION` / `playAndRecord`), start on earpiece. Idempotent. |
+| `stopCallAudio()` | `void` | Release the session, restore prior mode. Idempotent. |
+| `setRoute(route)` | `CallAudioRoute` | Force output; returns the route actually applied. |
+| `getDevices()` | `{ available, selected }` | Current routes (same shape as `onAudioDevicesChanged`). |
+| `setProximityEnabled(enabled)` | `void` | Proximity-to-screen-off, held only during a call. |
+| `hasBluetoothPermission()` | `boolean` | See Bluetooth note below. Always `true` on iOS / Android ≤11. |
+| `addDevicesChangedListener(cb)` | `EventSubscription` | Fires on headset/BT connect & drop and on route changes. |
+| `addProximityListener(cb)` | `EventSubscription` | `{ near: boolean }`. |
+
+`route` is `"earpiece" | "speaker" | "bluetooth" | "wired"`. `"wired"` covers wired
+headsets/headphones, **USB-C audio**, and **CarPlay**.
 
 ## ⚠️ Using with a WebRTC SDK (LiveKit, react-native-webrtc, etc.)
 
@@ -83,6 +104,49 @@ conflict.
 ## Platform notes
 
 - **iOS:** BT/wired auto-route when connected; `setRoute("bluetooth"/"wired")` clears
-  the speaker override and lets the OS route to the connected device.
-- **Android Bluetooth:** declares `BLUETOOTH_CONNECT` (API 31+) and `BLUETOOTH`
-  (≤30) via manifest merge — no host-app setup needed.
+  the speaker override and lets the OS route to the connected device. No per-app
+  permission is needed for output routing, so `hasBluetoothPermission()` is always
+  `true` on iOS.
+- **Android Bluetooth (API 31+):** the module declares `BLUETOOTH_CONNECT` via
+  manifest merge, but on Android 12+ that permission is **runtime** — the manifest
+  entry alone is not enough. Until the user grants it, `setCommunicationDevice` can't
+  see BT devices and `setRoute("bluetooth")` silently falls back to the current route.
+
+  **The library does not request the permission for you** — requesting it is the
+  app's responsibility. Request `BLUETOOTH_CONNECT` yourself (the module already
+  declares it, so no manifest edits are needed), then use `hasBluetoothPermission()`
+  to gate your Bluetooth control:
+
+  ```ts
+  import { PermissionsAndroid, Platform } from "react-native";
+  import { hasBluetoothPermission, setRoute } from "react-native-call-audio";
+
+  async function enableBluetooth() {
+    if (Platform.OS === "android" && !hasBluetoothPermission()) {
+      const result = await PermissionsAndroid.request(
+        PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT,
+      );
+      if (result !== PermissionsAndroid.RESULTS.GRANTED) return; // user denied
+    }
+    setRoute("bluetooth");
+  }
+  ```
+
+  On Android ≤11 the install-time `BLUETOOTH` permission applies and
+  `hasBluetoothPermission()` returns `true`, so no runtime request is required.
+
+## Changelog
+
+### 0.2.0
+
+- Add `hasBluetoothPermission()` — on Android 12+ the `BLUETOOTH_CONNECT` grant is
+  required at runtime for BT routing; use this to gate your Bluetooth control.
+- `"wired"` routing now also covers USB-C audio and CarPlay (iOS `usbAudio`/`carAudio`,
+  Android `TYPE_USB_HEADSET`).
+- `startCallAudio()` / `stopCallAudio()` are now idempotent (a duplicate `start` no
+  longer corrupts the saved audio mode restored on `stop`).
+
+### 0.1.0
+
+- Initial release: session ownership, earpiece/speaker/bluetooth/wired routing,
+  device-change events, proximity-to-screen-off.

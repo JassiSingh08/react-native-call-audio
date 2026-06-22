@@ -1,11 +1,13 @@
 package expo.modules.callaudio
 
+import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothProfile
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
@@ -37,6 +39,7 @@ class ReactNativeCallAudioModule : Module() {
 
   private var savedMode: Int = AudioManager.MODE_NORMAL
   private var wakeLock: PowerManager.WakeLock? = null
+  private var started = false
 
   // Modern (31+) device-change source.
   private var deviceCallback: AudioDeviceCallback? = null
@@ -55,11 +58,14 @@ class ReactNativeCallAudioModule : Module() {
     Function("setRoute") { route: String -> applyRoute(route) }
     Function("getDevices") { devicesPayload() }
     Function("setProximityEnabled") { enabled: Boolean -> setProximity(enabled) }
+    Function("hasBluetoothPermission") { hasBluetoothPermission() }
 
     OnDestroy { stop() }
   }
 
   private fun start() {
+    if (started) return // re-entrant start would clobber savedMode with MODE_IN_COMMUNICATION
+    started = true
     val am = audioManager
     savedMode = am.mode
     am.mode = AudioManager.MODE_IN_COMMUNICATION
@@ -69,6 +75,8 @@ class ReactNativeCallAudioModule : Module() {
   }
 
   private fun stop() {
+    if (!started) return
+    started = false
     unregisterDeviceListener()
     val am = audioManager
     if (modern) {
@@ -102,7 +110,10 @@ class ReactNativeCallAudioModule : Module() {
       "bluetooth" ->
         intArrayOf(AudioDeviceInfo.TYPE_BLUETOOTH_SCO, AudioDeviceInfo.TYPE_BLE_HEADSET)
       "wired" ->
-        intArrayOf(AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES)
+        intArrayOf(
+          AudioDeviceInfo.TYPE_WIRED_HEADSET,
+          AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+          AudioDeviceInfo.TYPE_USB_HEADSET)
       else -> intArrayOf(AudioDeviceInfo.TYPE_BUILTIN_EARPIECE)
     }
     val device = am.availableCommunicationDevices.firstOrNull { it.type in targetTypes }
@@ -147,7 +158,9 @@ class ReactNativeCallAudioModule : Module() {
   private fun routeOf(type: Int?): String = when (type) {
     AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "speaker"
     AudioDeviceInfo.TYPE_BLUETOOTH_SCO, AudioDeviceInfo.TYPE_BLE_HEADSET -> "bluetooth"
-    AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES -> "wired"
+    AudioDeviceInfo.TYPE_WIRED_HEADSET,
+    AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+    AudioDeviceInfo.TYPE_USB_HEADSET -> "wired"
     else -> "earpiece"
   }
 
@@ -164,6 +177,16 @@ class ReactNativeCallAudioModule : Module() {
 
   @Suppress("DEPRECATION")
   private fun isWiredConnectedLegacy(): Boolean = audioManager.isWiredHeadsetOn
+
+  // API 31+ needs the runtime BLUETOOTH_CONNECT grant for setCommunicationDevice /
+  // availableCommunicationDevices to see BT routes; pre-31 the install-time
+  // BLUETOOTH perm always applies. Without it BT routing silently no-ops, so the
+  // app can call this to gate the BT control / trigger a permission request.
+  private fun hasBluetoothPermission(): Boolean {
+    if (!modern) return true
+    return context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) ==
+      PackageManager.PERMISSION_GRANTED
+  }
 
   @Suppress("DEPRECATION") // getDefaultAdapter is the only option on the <31 path
   private fun isBluetoothConnectedLegacy(): Boolean {

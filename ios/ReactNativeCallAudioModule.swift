@@ -9,6 +9,7 @@ import UIKit
 public class ReactNativeCallAudioModule: Module {
   private let session = AVAudioSession.sharedInstance()
   private var preferSpeaker = false
+  private var started = false
 
   public func definition() -> ModuleDefinition {
     Name("ReactNativeCallAudio")
@@ -20,6 +21,8 @@ public class ReactNativeCallAudioModule: Module {
     Function("setRoute") { (route: String) -> String in self.applyRoute(route) }
     Function("getDevices") { self.devicesPayload() }
     Function("setProximityEnabled") { (enabled: Bool) in self.setProximity(enabled) }
+    // iOS has no per-app permission for call-audio output routing; always true.
+    Function("hasBluetoothPermission") { true }
 
     OnStartObserving {
       NotificationCenter.default.addObserver(
@@ -36,6 +39,8 @@ public class ReactNativeCallAudioModule: Module {
   // MARK: - Lifecycle
 
   private func start() {
+    if started { return }
+    started = true
     preferSpeaker = false
     try? session.setCategory(
       .playAndRecord, mode: .voiceChat,
@@ -46,6 +51,8 @@ public class ReactNativeCallAudioModule: Module {
   }
 
   private func stop() {
+    if !started { return }
+    started = false
     setProximity(false)
     try? session.overrideOutputAudioPort(.none)
     try? session.setActive(false, options: [.notifyOthersOnDeactivation])
@@ -76,7 +83,7 @@ public class ReactNativeCallAudioModule: Module {
       switch port {
       case .builtInSpeaker: return "speaker"
       case .bluetoothA2DP, .bluetoothLE, .bluetoothHFP: return "bluetooth"
-      case .headphones, .headsetMic: return "wired"
+      case .headphones, .headsetMic, .usbAudio, .carAudio: return "wired"
       default: return "earpiece"
       }
     }
@@ -88,7 +95,7 @@ public class ReactNativeCallAudioModule: Module {
     for input in session.availableInputs ?? [] {
       switch input.portType {
       case .bluetoothHFP, .bluetoothLE: routes.insert("bluetooth")
-      case .headsetMic, .headphones: routes.insert("wired")
+      case .headsetMic, .headphones, .usbAudio, .carAudio: routes.insert("wired")
       default: break
       }
     }

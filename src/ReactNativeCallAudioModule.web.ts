@@ -17,6 +17,9 @@ class ReactNativeCallAudioModule extends NativeModule<ReactNativeCallAudioModule
     return { available: ["speaker"], selected: "speaker" };
   }
   setProximityEnabled(_enabled: boolean) {}
+  hasBluetoothPermission(): boolean {
+    return false;
+  }
 }
 
 export default registerWebModule(

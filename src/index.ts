@@ -16,6 +16,7 @@ export const setRoute = (route: CallAudioRoute) => CallAudio.setRoute(route);
 export const getDevices = () => CallAudio.getDevices();
 export const setProximityEnabled = (enabled: boolean) =>
   CallAudio.setProximityEnabled(enabled);
+export const hasBluetoothPermission = () => CallAudio.hasBluetoothPermission();
 
 export const addDevicesChangedListener = (
   cb: (e: CallAudioDevicesChangedEvent) => void,

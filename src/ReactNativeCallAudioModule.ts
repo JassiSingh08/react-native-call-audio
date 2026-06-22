@@ -17,6 +17,11 @@ declare class ReactNativeCallAudioModule extends NativeModule<ReactNativeCallAud
   getDevices(): CallAudioDevicesChangedEvent;
   /** Enable/disable proximity-to-screen-off (held only during a call). */
   setProximityEnabled(enabled: boolean): void;
+  /**
+   * Whether bluetooth call-audio routing is usable. Android 12+ needs the runtime
+   * BLUETOOTH_CONNECT grant or BT routing silently no-ops; always true elsewhere.
+   */
+  hasBluetoothPermission(): boolean;
 }
 
 export default requireNativeModule<ReactNativeCallAudioModule>(

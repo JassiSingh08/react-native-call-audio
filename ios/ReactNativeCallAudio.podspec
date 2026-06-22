@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name           = 'ReactNativeCallAudio'
-  s.version        = '1.0.0'
+  s.version        = '0.2.0'
   s.summary        = 'Native call audio routing (earpiece/speaker/bluetooth) + proximity'
   s.description    = 'Owns the in-call audio session and routing for voice/video calls.'
   s.author         = ''

@@ -1,6 +1,6 @@
 {
   "name": "react-native-call-audio",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "In-call audio session ownership + output routing (earpiece/speaker/bluetooth/wired) and proximity-to-screen-off for React Native (Expo Modules, New Architecture). Works with LiveKit, react-native-webrtc, or any call stack.",
   "main": "build/index.js",
   "types": "build/index.d.ts",
